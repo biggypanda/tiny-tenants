@@ -35,6 +35,8 @@ TEAM_ID="$(sed -n 's/.*(\([A-Z0-9]*\))$/\1/p' <<<"$APP_ID")"
 VERSION="$VERSION" BUILD_NUMBER="$BUILD_NUMBER" BUNDLE_ID="$BUNDLE_ID" ./build.sh
 
 cp "$PROFILE" "$APP/Contents/embedded.provisionprofile"
+# Downloaded files carry com.apple.quarantine, which App Store Connect rejects (error 91109).
+xattr -cr "$APP"
 
 ENT="build/appstore.entitlements"
 cat > "$ENT" <<PLIST
