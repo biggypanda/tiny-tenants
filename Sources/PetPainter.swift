@@ -82,8 +82,8 @@ struct PetPainter {
         switch L.tail {
         case .thin:
             var x = bx, y = by, a = angle + wag
-            let thin1 = s == .mouse
-            let every = s == .tiger ? 2 : 3
+            let thin1 = L.tinyTail
+            let every = L.ringEvery
             for i in 0..<L.tailLen {
                 var col = L.tailColor
                 if let r = L.tailRing, i % every == every - 1 { col = r }
@@ -106,6 +106,21 @@ struct PetPainter {
                 y -= sin(r) * 1.35
                 a += curl
             }
+        case .tuft:
+            var x = bx, y = by, a = angle + wag - 25
+            for _ in 0..<max(L.tailLen - 2, 4) {
+                c.rect(Int(floor(x)), Int(floor(y)), 1, 2, L.tailColor)
+                let r = a * .pi / 180
+                x += cos(r) * 1.1
+                y -= sin(r) * 1.1
+                a += curl * 0.6
+            }
+            c.disc(x, y + 0.5, 1.3, L.tailTip ?? L.dark)
+        case .flat:
+            c.ellipse(bx - 2.6, by + 1.6, 3.2, 1.4, L.tailColor)
+            c.rect(Int(bx - 4.5), Int(by + 1.4), 4, 1, shade(L.tailColor, 0.8), only: L.tailColor)
+        case .none:
+            break
         case .stub:
             c.disc(bx - 0.5, by + 0.5, 1.7, L.body)
         case .puff:
@@ -130,8 +145,8 @@ struct PetPainter {
             let n = min(L.tailLen + 1, 11)
             for i in 0..<n {
                 var col = L.tailColor
-                if let r = L.tailRing, i % 3 == 2 { col = r }
-                c.rect(Int(bx - rx + 2) + i, g - 1, 1, s == .mouse ? 1 : 2, col)
+                if let r = L.tailRing, i % L.ringEvery == L.ringEvery - 1 { col = r }
+                c.rect(Int(bx - rx + 2) + i, g - 1, 1, L.tinyTail ? 1 : 2, col)
             }
         case .bushy:
             let radii = [1.6, 2.1, 2.3, 2.3, 2.0]
@@ -150,7 +165,102 @@ struct PetPainter {
 
     func marks(_ cx: Double, _ cy: Double, _ rx: Double, _ ry: Double, vertical: Bool) {
         let B = L.body
+        if L.hump && !vertical {
+            c.disc(cx - rx * 0.15, cy - ry + 0.6, ry * 0.75, B)
+        }
+        let white = rgb(0xFFFFFF)
         switch L.pattern {
+        case .zebra:
+            if vertical {
+                var yy = cy - ry + 1
+                while yy < cy + ry { c.rect(Int(cx - rx), Int(yy), Int(rx * 2), 1, L.dark, only: B); yy += 2 }
+            } else {
+                var xx = cx - rx + 1.5
+                while xx < cx + rx - 1 { c.rect(Int(xx), Int(cy - ry), 1, Int(ry * 1.6), L.dark, only: B); xx += 2 }
+            }
+        case .spots:
+            let pts: [(Double, Double)] = [(-0.7, -0.45), (-0.3, 0.15), (0.05, -0.6), (0.4, -0.05), (-0.6, 0.45), (0.15, 0.5)]
+            for (dx, dy) in pts {
+                let x = vertical ? cx + dy * rx : cx + dx * rx
+                let y = vertical ? cy + dx * ry : cy + dy * ry
+                c.rect(Int(x), Int(y), 2, 2, L.dark, only: B)
+            }
+        case .patches:
+            let blobs: [(Double, Double, Double, Double)] = [(-0.45, -0.35, 0.28, 0.45), (0.3, -0.25, 0.22, 0.4),
+                                                              (-0.05, 0.45, 0.2, 0.3), (0.65, 0.4, 0.15, 0.3)]
+            for (dx, dy, sx, sy) in blobs {
+                let x = vertical ? cx + dy * rx : cx + dx * rx
+                let y = vertical ? cy + dx * ry : cy + dy * ry
+                c.ellipse(x, y, (vertical ? sy : sx) * rx, (vertical ? sx : sy) * ry, L.dark, only: B)
+            }
+        case .skunk:
+            let stripe = luma(B) < 0.3 ? white : L.dark
+            if vertical {
+                c.ellipse(cx - rx + 1.2, cy, 1.2, ry * 0.85, stripe, only: B)
+            } else {
+                c.ellipse(cx, cy - ry + 1.2, rx * 0.85, 1.2, stripe, only: B)
+            }
+        case .chipmunk:
+            if vertical {
+                for (i, dx) in [1.0, 2.0, 3.0].enumerated() {
+                    c.rect(Int(cx - rx + dx), Int(cy - ry * 0.7), 1, Int(ry * 1.4), i == 1 ? L.belly : L.dark, only: B)
+                }
+            } else {
+                for (i, dy) in [1.0, 2.0, 3.0].enumerated() {
+                    c.rect(Int(cx - rx * 0.7), Int(cy - ry + dy), Int(rx * 1.4), 1, i == 1 ? L.belly : L.dark, only: B)
+                }
+                c.ellipse(cx + 1, cy + ry * 0.62, rx * 0.65, ry * 0.42, L.belly, only: B)
+            }
+        case .spines:
+            let tipC = shade(L.dark, 0.8)
+            if vertical {
+                var yy = cy - ry + 1
+                while yy < cy + ry - 1 {
+                    c.tri(cx - rx + 1, yy - 1, cx - rx + 1, yy + 1, cx - rx - 1.6, yy - 0.6, B)
+                    c.set(cx - rx - 1.0, yy - 0.5, tipC)
+                    yy += 2
+                }
+                c.ellipse(cx + rx * 0.45, cy + 0.5, rx * 0.5, ry * 0.7, L.belly, only: B)
+            } else {
+                var xx = cx - rx + 1
+                while xx < cx + rx - 1 {
+                    c.tri(xx - 1, cy - ry + 1, xx + 1, cy - ry + 1, xx - 0.6, cy - ry - 1.6, B)
+                    c.set(xx - 0.5, cy - ry - 1.0, tipC)
+                    xx += 2
+                }
+                c.ellipse(cx + 1, cy + ry * 0.75, rx * 0.75, ry * 0.35, L.belly, only: B)
+                for i in 0..<5 { c.set(cx - rx * 0.6 + Double(i) * rx * 0.3, cy - ry * 0.2 + Double(i % 2), tipC, only: B) }
+            }
+        case .bands:
+            if vertical {
+                var yy = cy - ry + 1.5
+                while yy < cy + ry { c.rect(Int(cx - rx), Int(yy), Int(rx * 2), 1, L.dark, only: B); yy += 2 }
+            } else {
+                var xx = cx - rx * 0.55
+                while xx < cx + rx * 0.6 { c.rect(Int(xx), Int(cy - ry), 1, Int(ry * 1.5), L.dark, only: B); xx += 2 }
+                c.ellipse(cx + 1, cy + ry * 0.8, rx * 0.8, ry * 0.3, L.belly, only: B)
+            }
+        case .scales:
+            var row = 0
+            var yy = cy - ry + 1
+            while yy < cy + ry {
+                var xx = cx - rx + 1 + (row % 2 == 0 ? 0 : 1.5)
+                while xx < cx + rx { c.rect(Int(xx), Int(yy), 2, 1, L.dark, only: B); xx += 3 }
+                yy += 2
+                row += 1
+            }
+        case .saddle:
+            if vertical {
+                c.ellipse(cx, cy + ry * 0.35, rx + 0.5, ry * 0.45, L.inner, only: B)
+            } else {
+                c.ellipse(cx - rx * 0.3, cy - 0.3, rx * 0.55, ry + 0.5, L.inner, only: B)
+            }
+        case .badger, .mask:
+            if vertical {
+                c.ellipse(cx + rx * 0.4, cy + 0.5, rx * 0.55, ry * 0.7, L.belly, only: B)
+            } else {
+                c.ellipse(cx + 1, cy + ry * 0.62, rx * 0.65, ry * 0.42, L.belly, only: B)
+            }
         case .panda:
             if vertical {
                 c.ellipse(cx, cy - ry * 0.35, rx + 0.5, 2.3, L.dark, only: B)
@@ -220,7 +330,28 @@ struct PetPainter {
         let lean = earsBack ? -1.4 : 0.0
         let H = L.head
 
+        if L.mane == .lion {
+            let mr = max(rx, ry) + 2.0
+            c.disc(hx - 1.0, hy + 0.4, mr, L.maneColor)
+            for a in stride(from: 40.0, through: 320.0, by: 40.0) {
+                let r = a * .pi / 180
+                c.disc(hx - 1.0 + cos(r) * mr * 0.9, hy + 0.4 - sin(r) * mr * 0.9, 1.3, shade(L.maneColor, 0.85))
+            }
+        }
+        if L.ears == .floppy && L.pattern != .sheep && L.muzzle != .pig {
+            c.ellipse(hx - 3.4, hy + 0.8, 1.3, 2.6, farEar)
+        }
+
         switch L.ears {
+        case .giant:
+            c.tri(hx - 5.2, top + 2.2, hx - 0.8, top + 0.6, hx - 4.6 + lean, top - 6.2, farEar)
+            c.tri(hx - 0.6, top + 0.6, hx + 3.6, top + 2.2, hx + 1.0 + lean, top - 6.8, L.earColor)
+            c.tri(hx + 0.2, top + 1.0, hx + 2.6, top + 1.8, hx + 1.0 + lean, top - 4.6, L.inner)
+        case .tiny:
+            c.disc(hx - 2.4, top + 0.7, 1.1, farEar)
+            c.disc(hx + 0.2, top + 0.4, 1.2, L.earColor)
+        case .elephant, .none:
+            break
         case .pointy:
             c.tri(hx - 3.9, top + 1.9, hx - 0.6, top + 1.0, hx - 3.0 + lean, top - 2.6, farEar)
             c.tri(hx - 0.3, top + 1.0, hx + 3.0, top + 1.9, hx + 1.3 + lean, top - 2.9, L.earColor)
@@ -258,8 +389,48 @@ struct PetPainter {
 
         c.ellipse(hx, hy, rx, ry, H)
 
+        if L.ears == .elephant {
+            c.ellipse(hx - 1.8, hy + 0.4, 2.7, 3.6, shade(L.body, 0.88))
+            c.ellipse(hx - 1.6, hy + 0.6, 1.6, 2.4, L.inner)
+        }
+        if L.ears == .floppy && L.pattern != .sheep && L.muzzle != .pig {
+            c.ellipse(hx - 1.6, hy + 0.9, 1.4, 2.8, L.earColor)
+        }
+        if L.mane == .neck {
+            c.line(hx - rx * 0.2, top + 0.2, hx - rx - 1.2, hy + ry + 0.8, L.maneColor, thick: 1.6)
+        }
+        if let horn = L.horns { horns(horn, hx, top) }
+
         // Muzzle and nose.
+        let ink = rgb(0x2A1F2D)
         switch L.muzzle {
+        case .horse:
+            let tipC = L.nose == ink ? shade(H, 0.82) : L.nose
+            c.ellipse(hx + rx + 0.4, hy + 1.0, 2.6, 2.0, H)
+            c.ellipse(hx + rx + 1.6, hy + 1.6, 1.7, 1.5, tipC)
+            c.set(hx + rx + 2.4, hy + 0.9, shade(tipC, 0.6))
+            if L.horns == .nose {
+                c.tri(hx + rx + 0.2, hy - 0.4, hx + rx + 2.6, hy - 0.2, hx + rx + 2.2, hy - 4.0, L.hornColor)
+                c.tri(hx + rx - 1.6, hy - 1.2, hx + rx - 0.2, hy - 1.0, hx + rx - 0.6, hy - 2.8, L.hornColor)
+            }
+        case .trunk:
+            c.ellipse(hx + rx - 0.2, hy + 1.0, 1.8, 1.8, H)
+            c.line(hx + rx + 0.4, hy + 1.2, hx + rx + 1.6, hy + 4.0, H, thick: 2.0)
+            c.line(hx + rx + 1.6, hy + 4.0, hx + rx + 2.8, hy + 4.4 + Double(p.frame % 2), H, thick: 1.8)
+            if L.chunky { c.rect(Int(hx + rx - 0.6), Int(hy + 2.4), 2, 1, rgb(0xFFFBF0)) }
+        case .snout:
+            c.line(hx + rx - 1.0, hy + 0.6, hx + rx + 4.6, hy + 2.6, H, thick: 1.8)
+            c.set(hx + rx + 4.6, hy + 2.4, L.nose)
+        case .hippo:
+            c.ellipse(hx + rx - 0.2, hy + 1.2, 3.0, 2.8, H)
+            c.ellipse(hx + rx + 0.2, hy + 2.6, 2.6, 1.2, L.belly, only: H)
+            c.set(hx + rx + 1.2, hy - 0.8, L.nose)
+            c.set(hx + rx - 0.6, hy - 0.8, L.nose)
+        case .bill:
+            c.ellipse(hx + rx + 1.6, hy + 1.0, 3.2, 1.2, L.nose)
+            c.set(hx + rx + 3.4, hy + 0.6, shade(L.nose, 0.6))
+        case .koala:
+            c.ellipse(hx + rx - 0.4, hy + 0.9, 1.4, 1.9, L.nose)
         case .small:
             if s == .mouse {
                 c.ellipse(hx + rx - 0.2, hy + 0.9, 1.6, 1.1, H)
@@ -290,6 +461,8 @@ struct PetPainter {
             c.set(hx + rx + 1.0, hy + 0.5, rgb(0x2A1F2D))
         }
 
+        if L.teeth { c.rect(Int(hx + rx - 0.8), Int(hy + 2.4), 2, 2, rgb(0xFFFBF0)) }
+
         let ex = Int(floor(hx + rx * 0.3)), ey = Int(floor(hy - 1.0))
 
         // Face patterns.
@@ -312,23 +485,39 @@ struct PetPainter {
             c.rect(ex - 1, ey + 2, 1, 2, L.dark)
         case .dog:
             c.set(ex, ey - 2, L.belly)
+        case .zebra:
+            c.rect(Int(hx - 2), Int(top) + 1, 1, Int(ry * 1.4), L.dark, only: H)
+            c.rect(Int(hx), Int(top) + 1, 1, 2, L.dark, only: H)
+        case .spots:
+            c.set(Int(hx - 2), Int(top) + 2, L.dark, only: H)
+            c.set(Int(hx), Int(top) + 1, L.dark, only: H)
+        case .badger:
+            c.line(hx - rx, hy - 2.2, hx + rx + 0.5, hy + 0.2, L.dark, thick: 1.6, only: H)
+        case .mask:
+            c.ellipse(Double(ex) + 0.6, Double(ey) + 0.8, 1.8, 1.6, L.dark, only: H)
         default:
             break
         }
 
         // Pig ears flop forward over the head.
-        if L.ears == .floppy && L.pattern != .sheep {
+        if L.ears == .floppy && L.muzzle == .pig {
             c.tri(hx - 2.6, top + 0.5, hx + 0.2, top + 0.1, hx + 0.4 + lean, top + 2.8, L.earColor)
             c.tri(hx - 3.8, top + 1.4, hx - 1.6, top + 0.8, hx - 3.6 + lean, top - 0.8, farEar)
         }
 
         // Eyes.
         let white = rgb(0xFFFFFF)
-        let onDark = L.pattern == .panda || L.pattern == .sheep || L.pattern == .raccoon
+        let darkPatch = [Pattern.panda, .raccoon, .mask, .badger].contains(L.pattern)
+        let colored = L.eye != ink
+        let onDark = !colored && (darkPatch || luma(H) < 0.35)
         if L.pattern == .panda { c.ellipse(Double(ex) + 1.0, Double(ey) + 1.3, 1.8, 2.1, L.dark) }
-        let ink = onDark ? white : L.eye
+        let eyeInk = onDark || luma(H) < 0.35 ? (colored ? L.eye : white) : L.eye
         let grey = rgb(0x8A8494)
         switch p.eyes {
+        case .open where colored:
+            c.rect(ex, ey, 2, 2, L.eye)
+            c.set(ex + 1, ey + 1, eyeInk)
+            c.set(ex, ey, white)
         case .open:
             if onDark {
                 c.set(ex + 1, ey, white)
@@ -339,12 +528,12 @@ struct PetPainter {
                 c.set(ex, ey, white)
             }
         case .closed:
-            c.rect(ex, ey + 1, 2, 1, onDark ? grey : L.eye)
+            c.rect(ex, ey + 1, 2, 1, onDark ? grey : (luma(H) < 0.35 ? eyeInk : L.eye))
         case .happy:
-            c.set(ex - 1, ey + 1, ink)
-            c.set(ex, ey, ink)
-            c.set(ex + 1, ey, ink)
-            c.set(ex + 2, ey + 1, ink)
+            c.set(ex - 1, ey + 1, eyeInk)
+            c.set(ex, ey, eyeInk)
+            c.set(ex + 1, ey, eyeInk)
+            c.set(ex + 2, ey + 1, eyeInk)
         case .wide:
             if onDark {
                 c.rect(ex, ey - 1, 2, 3, white)
@@ -354,15 +543,15 @@ struct PetPainter {
                 c.set(ex, ey - 1, white)
             }
         case .dizzy:
-            c.set(ex - 1, ey - 1, ink)
-            c.set(ex + 1, ey - 1, ink)
-            c.set(ex, ey, ink)
-            c.set(ex - 1, ey + 1, ink)
-            c.set(ex + 1, ey + 1, ink)
+            c.set(ex - 1, ey - 1, eyeInk)
+            c.set(ex + 1, ey - 1, eyeInk)
+            c.set(ex, ey, eyeInk)
+            c.set(ex - 1, ey + 1, eyeInk)
+            c.set(ex + 1, ey + 1, eyeInk)
         case .angry:
-            c.rect(ex, ey + 1, 2, 1, ink)
-            c.set(ex - 1, ey - 1, ink)
-            c.set(ex, ey, ink)
+            c.rect(ex, ey + 1, 2, 1, eyeInk)
+            c.set(ex - 1, ey - 1, eyeInk)
+            c.set(ex, ey, eyeInk)
         }
 
         if p.blush { c.rect(ex - 2, ey + 2, 2, 1, rgb(0xFF9DB0)) }
@@ -384,6 +573,40 @@ struct PetPainter {
         }
 
         if p.hat { hat(hx, top) }
+    }
+
+    func horns(_ k: HornKind, _ hx: Double, _ top: Double) {
+        let hc = L.hornColor, far = shade(L.hornColor, 0.82)
+        switch k {
+        case .short:
+            c.line(hx - 2.0, top + 0.8, hx - 3.0, top - 1.4, far, thick: 1.4)
+            c.line(hx + 0.6, top + 0.6, hx + 1.4, top - 1.6, hc, thick: 1.4)
+        case .curved:
+            c.line(hx - 0.8, top + 0.6, hx - 2.4, top - 2.2, hc, thick: 1.5)
+            c.line(hx - 2.4, top - 2.2, hx - 4.4, top - 1.6, hc, thick: 1.3)
+        case .antlers:
+            for (off, col) in [(-2.2, far), (0.0, hc)] {
+                let bx = hx - 0.2 + off
+                c.line(bx, top + 0.6, bx - 2.0, top - 4.6, col)
+                c.line(bx - 0.8, top - 1.4, bx + 1.2, top - 3.6, col)
+                c.line(bx - 1.5, top - 3.2, bx - 0.2, top - 5.8, col)
+                c.line(bx - 2.0, top - 4.6, bx - 4.0, top - 5.4, col)
+            }
+        case .palm:
+            for (off, col) in [(-2.4, far), (0.0, hc)] {
+                let bx = hx - 0.4 + off
+                c.line(bx, top + 0.6, bx - 1.0, top - 1.4, col, thick: 1.4)
+                c.ellipse(bx - 2.2, top - 2.4, 2.6, 1.3, col)
+                c.set(bx - 4.2, top - 3.8, col); c.set(bx - 2.4, top - 4.0, col); c.set(bx - 0.6, top - 3.6, col)
+            }
+        case .ossicones:
+            c.line(hx - 2.0, top + 0.6, hx - 2.4, top - 2.0, far, thick: 1.2)
+            c.disc(hx - 2.4, top - 2.3, 0.9, L.dark)
+            c.line(hx + 0.4, top + 0.4, hx + 0.4, top - 2.2, hc, thick: 1.2)
+            c.disc(hx + 0.4, top - 2.5, 0.9, L.dark)
+        case .nose:
+            break
+        }
     }
 
     func hat(_ hx: Double, _ top: Double) {
@@ -435,6 +658,14 @@ struct PetPainter {
         } else if crouch {
             hx = bx + L.bodyRx + 1.8
             hy = by - 1.2
+        } else if L.neck > 0 {
+            hx = bx + L.bodyRx + 1.2 + L.neck * 0.5
+            hy = by - L.bodyRy - 0.6 - L.neck
+            c.line(bx + L.bodyRx - 2.2, by - L.bodyRy + 2.0, hx - 1.0, hy + 1.2, L.body, thick: 3.4)
+            if L.pattern == .patches || L.pattern == .spots {
+                c.rect(Int(hx - 2), Int(hy + 3), 1, 1, L.dark, only: L.body)
+                c.rect(Int(hx - 3), Int(hy + 5), 2, 1, L.dark, only: L.body)
+            }
         } else {
             hx = bx + L.bodyRx + 1.2
             hy = by - L.bodyRy - 0.6
@@ -444,10 +675,10 @@ struct PetPainter {
     }
 
     func sit() {
-        let hry = s == .bunny ? 5.0 : 4.4
-        let hrx = s == .panda ? 5.0 : 4.4
+        let hry = L.ears == .long ? 5.0 : 4.4
+        let hrx = L.chunky ? 5.0 : 4.4
         let hcX = 12.5, hcY = G - hry + 1
-        let trx = L.bodyRy + (s == .panda ? 0.4 : 0)
+        let trx = L.bodyRy + (L.chunky ? 0.4 : 0)
         let tryy = L.bodyRx * 0.72
         let tx = 16.0
         let tcy = G - 2.5 - tryy + Double(p.bob)
@@ -468,7 +699,7 @@ struct PetPainter {
         marks(tx, tcy, trx, tryy, vertical: true)
         if L.pattern == .panda {
             c.ellipse(hcX + 0.5, hcY + 1, hrx * 0.75, hry * 0.8, L.dark, only: L.body)
-        } else if L.pattern == .tabby || L.pattern == .tiger {
+        } else if L.pattern == .tabby || L.pattern == .tiger || L.pattern == .zebra {
             c.rect(Int(hcX - 2), Int(hcY - 3), 1, 3, L.dark, only: L.body)
             c.rect(Int(hcX + 0.5), Int(hcY - 4), 1, 3, L.dark, only: L.body)
         } else if L.pattern == .sheep {
@@ -563,7 +794,7 @@ struct PetPainter {
                 let xx = tx - trx + 1.0 + (Double(i) / 5) * (-1.5 + k)
                 var col = L.tailColor
                 if let r = L.tailRing, i % 3 == 2 { col = r }
-                if s == .mouse { c.set(xx, yy, col) } else { c.rect(Int(floor(xx)), Int(floor(yy)), 2, 2, col) }
+                if L.tinyTail { c.set(xx, yy, col) } else { c.rect(Int(floor(xx)), Int(floor(yy)), 2, 2, col) }
                 yy += 1.1
             }
         case .bushy:
@@ -599,7 +830,7 @@ struct PetPainter {
         case .panda:
             c.ellipse(frontX, frontY, 2.5, r, L.dark, only: L.body)
             c.ellipse(backX - 1, backY + 1.5, 2.5, 2.5, L.dark, only: L.body)
-        case .tabby, .tiger:
+        case .tabby, .tiger, .zebra:
             for dx in [0.0, 3.0, 6.0] {
                 c.rect(Int(backX + dx), Int(backY - r + dx * 0.4) + 1, 1, 3, L.dark, only: L.body)
             }

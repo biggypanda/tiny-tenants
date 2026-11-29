@@ -18,14 +18,16 @@ Requires macOS 14 Sonoma or later. Runs natively on Apple silicon and Intel.
 
 ## Features
 
-- 11 pets: panda, cat, fox, bunny, dog, raccoon, red panda, tiger, pig, sheep and mouse.
-  Add as many as you like, name them, and switch each one on or off.
+- 70 species across Home, Farm, Forest, Wild and Exotic: cats, dogs, hamsters, cows, horses, llamas,
+  wolves, bears, deer, moose, hedgehogs, lions, elephants, giraffes, zebras, koalas, capybaras,
+  platypuses, pangolins, sloths and many more. Add as many as you like, name them, and switch each
+  one on or off.
 - Pets walk on the Dock and on top of your windows, and hop between them.
 - Click, double-click, drag and fling, pet them by hovering, or hold ⌃ Control + ⌥ Option to
   call everyone to your cursor.
 - Food rain, ball games, laser mode, party mode, snow and Santa hats.
-- Control panel:
-  - **Pets:** add, rename, turn on or off, remove.
+- A retro, Y2K-style control panel:
+  - **Pets:** search and browse by category, add, rename, turn on or off, remove.
   - **Motion:** activity level from sleepy to wild, effect amount, pet size from extra small to large.
   - **Speech:** turn talking on or off, chatter frequency, bubble size and duration, your own
     custom lines, and "say it now" for any pet.

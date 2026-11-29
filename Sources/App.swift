@@ -122,8 +122,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         m.addItem(.separator())
 
         let add = NSMenu()
-        for s in Species.allCases {
-            add.addItem(ActionItem("\(s.emoji)  \(s.title)") { [weak self] in self?.cfg.add(s) })
+        for cat in Category.allCases {
+            let sub = NSMenu()
+            for s in Species.allCases where s.category == cat {
+                sub.addItem(ActionItem("\(s.emoji)  \(s.title)") { [weak self] in self?.cfg.add(s) })
+            }
+            let it = NSMenuItem(title: cat.rawValue, action: nil, keyEquivalent: "")
+            it.submenu = sub
+            add.addItem(it)
         }
         let addRoot = NSMenuItem(title: "➕  Add a pet", action: nil, keyEquivalent: "")
         addRoot.submenu = add

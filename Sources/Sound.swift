@@ -27,21 +27,7 @@ enum Sfx {
 @MainActor
 enum Lines {
     static let click = ["Hey!", "Yes?", "Did you call me?", "Hehe!", "That tickles!", "Hi there!", "What's up?"]
-    static func species(_ s: Species) -> [String] {
-        switch s {
-        case .panda: return ["Got any bamboo?", "Fluffiest panda here!", "Hug time?", "Panda power!"]
-        case .cat: return ["Meow!", "Mrrp?", "Don't touch me. Okay, touch me.", "I'm napping on your keyboard."]
-        case .fox: return ["What are you looking at?", "Shh, I'm sneaky.", "Catch me if you can!", "Classic fox move."]
-        case .bunny: return ["Carrot?!", "Hop hop!", "My ears hear everything.", "Boing!"]
-        case .dog: return ["Woof woof!", "Throw the ball?", "I love you so much!", "My tail won't stop!"]
-        case .raccoon: return ["Can I dig through your trash?", "Masked hero!", "I didn't take that."]
-        case .redPanda: return ["I'm a panda too!", "Check out my stripy tail!", "Climb a tree with me?"]
-        case .tiger: return ["Grrr!", "I'm just a big cat.", "Count my stripes!"]
-        case .pig: return ["Oink!", "Got any mud?", "Pink and happy!"]
-        case .sheep: return ["Baaa!", "My wool is super soft.", "Want to count sheep?"]
-        case .mouse: return ["Cheese?!", "Squeak squeak!", "Have you seen the cat?"]
-        }
-    }
+    static func species(_ s: Species) -> [String] { s.info.lines }
     static let drag = ["Put me down!", "I'm flying!", "Wheee!", "I'm scared of heights!", "Where are we going?!"]
     static let dizzy = ["The world is spinning...", "Never do that again!", "Where am I?", "@_@"]
     static let wake = ["I was sleeping!", "What happened?!", "Five more minutes..."]
