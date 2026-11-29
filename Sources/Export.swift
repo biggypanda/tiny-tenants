@@ -65,47 +65,73 @@ enum Export {
         if let out = ctx.makeImage() { savePNG(out, path) }
     }
 
-    /// 64x64 pixel-art icon, scaled with nearest-neighbour to each size.
+    /// 64x64 pixel-art icon in the retro Y2K window style, scaled with nearest-neighbour to each size.
     static func iconCanvas() -> CGImage {
         let n = 64
         let c = PixelCanvas(n, n)
-        let top = (0xFF, 0xD6, 0xE8), bot = (0xB9, 0xE4, 0xFF)
+        let ink = rgb(0x2B2540), cream = rgb(0xF4EFE6), pinkBG = rgb(0xD98FCB)
         func inside(_ x: Int, _ y: Int) -> Bool {
-            let dx = abs(Double(x) + 0.5 - 32) / 26, dy = abs(Double(y) + 0.5 - 32) / 26
+            let dx = abs(Double(x) + 0.5 - 32) / 28, dy = abs(Double(y) + 0.5 - 32) / 28
             return pow(dx, 5) + pow(dy, 5) <= 1
         }
-        for y in 0..<n {
-            let band = Double((y / 4) * 4) / Double(n)
-            let r = UInt32(Double(top.0) + Double(bot.0 - top.0) * band)
-            let g = UInt32(Double(top.1) + Double(bot.1 - top.1) * band)
-            let b = UInt32(Double(top.2) + Double(bot.2 - top.2) * band)
-            for x in 0..<n where inside(x, y) {
-                var col = rgb((r << 16) | (g << 8) | b)
-                if y >= 47 { col = y == 47 ? rgb(0xB5EB9A) : rgb(0x8BD17C) }
-                c.set(x, y, col)
+        for y in 0..<n { for x in 0..<n where inside(x, y) { c.set(x, y, pinkBG) } }
+
+        // sparkles: 4-point stars
+        func star(_ x: Int, _ y: Int, _ r: Int, _ col: UInt32) {
+            for d in -r...r {
+                c.set(x + d, y, col)
+                c.set(x, y + d, col)
             }
+            c.set(x, y, rgb(0xFFFFFF))
         }
-        // a few background sparkles
-        for (x, y) in [(15, 14), (49, 20), (12, 33)] {
-            c.set(x, y, rgb(0xFFFFFF)); c.set(x - 1, y, rgb(0xFFF6B0)); c.set(x + 1, y, rgb(0xFFF6B0))
-            c.set(x, y - 1, rgb(0xFFF6B0)); c.set(x, y + 1, rgb(0xFFF6B0))
+        star(10, 10, 3, rgb(0xFBE38E))
+        star(55, 9, 2, rgb(0x7FD6F2))
+        star(7, 33, 2, rgb(0x7FD6F2))
+        star(57, 56, 3, rgb(0xFBE38E))
+        star(9, 55, 2, rgb(0xE9574F))
+
+        // retro window with a hard shadow
+        let x0 = 12, y0 = 13, w = 42, h = 38
+        c.rect(x0 + 3, y0 + 3, w, h, ink)
+        c.rect(x0, y0, w, h, ink)
+        c.rect(x0 + 1, y0 + 1, w - 2, 7, rgb(0xFBE38E))
+        c.rect(x0 + 1, y0 + 8, w - 2, 1, ink)
+        c.rect(x0 + 1, y0 + 9, w - 2, h - 10, cream)
+        // title bar boxes
+        for bx in [x0 + w - 19, x0 + w - 13, x0 + w - 7] {
+            c.rect(bx, y0 + 2, 5, 5, ink)
+            c.rect(bx + 1, y0 + 3, 3, 3, cream)
         }
+        // a little "title" dash
+        c.rect(x0 + 3, y0 + 4, 9, 1, ink)
+
+        // pet inside the window
         var p = Pose()
         p.kind = .sit; p.eyes = .happy; p.blush = true
         let pet = PixelCanvas(Art.W, Art.H)
-        PetPainter(pet, .panda, p).paint()
+        PetPainter(pet, .cat, p).paint()
         pet.outline()
-        let ox = 15, oy = 47 - Art.G - 1
+        let ox = x0 + 1, oy = y0 + h - 2 - Art.G - 1
         for y in 0..<Art.H {
             for x in 0..<Art.W {
                 let v = pet.get(x, y)
-                if v != 0 { c.set(ox + x, oy + y, v) }
+                if v != 0 && oy + y > y0 + 8 && oy + y < y0 + h - 1 && ox + x < x0 + w - 1 { c.set(ox + x, oy + y, v) }
             }
         }
+        // heart
         let heart = PixelCanvas(9, 8)
-        heart.stamp([".XX.XX.", "XHXXXXX", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..."], 1, 1, ["X": rgb(0xFF5C8D), "H": rgb(0xFFFFFF)])
+        heart.stamp([".XX.XX.", "XHXXXXX", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..."], 1, 1, ["X": rgb(0xE9574F), "H": rgb(0xFFFFFF)])
         heart.outline()
-        for y in 0..<8 { for x in 0..<9 { let v = heart.get(x, y); if v != 0 { c.set(41 + x, 10 + y, v) } } }
+        for y in 0..<8 { for x in 0..<9 { let v = heart.get(x, y); if v != 0 { c.set(x0 + w - 13 + x, y0 + 12 + y, v) } } }
+        // loading bar
+        let lx = x0 + w - 17, ly = y0 + 24
+        c.rect(lx, ly, 14, 4, ink)
+        c.rect(lx + 1, ly + 1, 12, 2, cream)
+        for i in stride(from: 0, to: 8, by: 2) { c.rect(lx + 1 + i, ly + 1, 1, 2, rgb(0xF7A6C8)) }
+        // OK button
+        c.rect(lx + 1, ly + 7, 12, 6, ink)
+        c.rect(lx + 2, ly + 8, 10, 4, rgb(0x7FD6F2))
+
         // squircle outline
         let src = c.px
         for y in 0..<n {
@@ -114,7 +140,7 @@ enum Export {
                     let xx = x + dx, yy = y + dy
                     return xx >= 0 && yy >= 0 && xx < n && yy < n && src[yy * n + xx] != 0
                 }
-                if nb { c.set(x, y, OUTLINE) }
+                if nb { c.set(x, y, ink) }
             }
         }
         return c.makeImage()

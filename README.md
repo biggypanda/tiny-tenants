@@ -1,3 +1,5 @@
+<img src="docs/icon.png" width="128" alt="Tiny Tenants icon">
+
 # Tiny Tenants 🐾
 
 Tiny pixel-art pets that move in to your Mac. They parachute onto your Dock, climb on top of
