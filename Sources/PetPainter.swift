@@ -41,7 +41,17 @@ struct PetPainter {
         G = Double(Art.G)
     }
 
+    /// Lizards, crocs and turtles carry their head low, in line with the body.
+    var lowHead: Bool { [MuzzleKind.lizard, .croc, .beak].contains(L.muzzle) }
+
     func paint() {
+        if L.serpent { serpent(); return }
+        if lowHead {
+            switch p.kind {
+            case .sit, .groom, .stretch: stand(crouch: false, eat: false); return
+            default: break
+            }
+        }
         switch p.kind {
         case .stand: stand(crouch: false, eat: false)
         case .crouch: stand(crouch: true, eat: false)
@@ -119,6 +129,26 @@ struct PetPainter {
         case .flat:
             c.ellipse(bx - 2.6, by + 1.6, 3.2, 1.4, L.tailColor)
             c.rect(Int(bx - 4.5), Int(by + 1.4), 4, 1, shade(L.tailColor, 0.8), only: L.tailColor)
+        case .reptile:
+            let n = max(L.tailLen, 2)
+            var x = bx, y = by + 0.5
+            for i in 0..<n {
+                let t = Double(i) / Double(n - 1)
+                var col = L.tailColor
+                if let r = L.tailRing, i % L.ringEvery == L.ringEvery - 1 { col = r }
+                c.disc(x, y - Double(p.tail) * 0.35 * t, 1.6 - 0.9 * t, col)
+                x -= 1.1
+                y = min(G - 1.0, y + 0.8)
+            }
+        case .spiral:
+            var x = bx - 1.0, y = by, a = 180.0 + wag, step = 1.0
+            for i in 0..<26 {
+                if i < 6 { c.rect(Int(floor(x)), Int(floor(y)), 2, 2, L.tailColor) } else { c.set(x, y, L.tailColor) }
+                let r = a * .pi / 180
+                x += cos(r) * step
+                y -= sin(r) * step
+                a += 9 + Double(i) * 1.7
+            }
         case .none:
             break
         case .stub:
@@ -155,6 +185,14 @@ struct PetPainter {
                 if let rc = L.tailRing, i % 2 == 1 { col = rc }
                 if let t = L.tailTip, i >= 3 { col = t }
                 c.disc(bx - rx + 2 + Double(i) * 2.0, G - 1.2, r, col)
+            }
+        case .reptile:
+            let n = min(L.tailLen + 1, 11)
+            for i in 0..<n {
+                var col = L.tailColor
+                if let r = L.tailRing, i % L.ringEvery == L.ringEvery - 1 { col = r }
+                let thick = i < n / 2 ? 2 : 1
+                c.rect(Int(bx - rx + 2) + i, g - thick, 1, thick, col)
             }
         default:
             break
@@ -255,6 +293,43 @@ struct PetPainter {
             } else {
                 c.ellipse(cx - rx * 0.3, cy - 0.3, rx * 0.55, ry + 0.5, L.inner, only: B)
             }
+        case .shell:
+            let seam = L.dark
+            if vertical {
+                c.ellipse(cx + rx * 0.35, cy, rx * 0.6, ry * 0.85, L.belly, only: B)
+                for dy in [-0.4, 0.0, 0.4] {
+                    c.rect(Int(cx), Int(cy + dy * ry), Int(rx) + 1, 1, shade(L.belly, 0.82), only: L.belly)
+                }
+            } else {
+                let lite = shade(B, 1.18)
+                for (dx, dy) in [(-0.5, -0.12), (0.0, -0.32), (0.5, -0.12)] {
+                    c.disc(cx + dx * rx, cy + dy * ry, ry * 0.42, lite, only: B)
+                }
+                let rim = Int(floor(cy + ry * 0.45))
+                c.rect(Int(cx - rx), rim, Int(rx * 2) + 1, 1, seam, only: B)
+                c.rect(Int(cx - rx), rim + 1, Int(rx * 2) + 1, 3, L.belly, only: B)
+            }
+        case .ridge:
+            if vertical {
+                var yy = cy - ry + 1.5
+                while yy < cy + ry - 1.5 {
+                    let t = (yy - cy) / ry
+                    c.set(cx - rx * (1 - t * t).squareRoot() - 0.6, yy, L.dark)
+                    yy += 2
+                }
+                c.ellipse(cx + rx * 0.4, cy + 0.5, rx * 0.55, ry * 0.7, L.belly, only: B)
+            } else {
+                var xx = cx - rx + 1.5
+                while xx < cx + rx - 1.5 {
+                    let t = (xx - cx) / rx
+                    c.set(xx, cy - ry * (1 - t * t).squareRoot() - 0.6, L.dark)
+                    xx += 2
+                }
+                c.ellipse(cx + 1, cy + ry * 0.7, rx * 0.7, ry * 0.35, L.belly, only: B)
+                for (dx, dy) in [(-0.55, -0.2), (-0.15, 0.1), (0.25, -0.3), (0.55, 0.05)] {
+                    c.set(cx + dx * rx, cy + dy * ry, L.dark, only: B)
+                }
+            }
         case .badger, .mask:
             if vertical {
                 c.ellipse(cx + rx * 0.4, cy + 0.5, rx * 0.55, ry * 0.7, L.belly, only: B)
@@ -352,6 +427,23 @@ struct PetPainter {
             c.disc(hx + 0.2, top + 0.4, 1.2, L.earColor)
         case .elephant, .none:
             break
+        case .frill:
+            let fr = ry + 2.6
+            c.disc(hx - 1.6, hy + 0.6, fr, L.earColor)
+            for a in stride(from: 90.0, through: 270.0, by: 45.0) {
+                let r = a * .pi / 180
+                c.line(hx - 1.6, hy + 0.6, hx - 1.6 + cos(r) * fr, hy + 0.6 - sin(r) * fr, shade(L.earColor, 0.75))
+            }
+        case .hood:
+            if p.kind != .lie {
+                c.ellipse(hx - 1.2, hy + 2.2, rx + 0.8, ry + 2.6, L.earColor)
+                c.ellipse(hx - 1.4, hy + 2.8, 1.2, 1.5, L.inner)
+            }
+        case .beard:
+            for i in 0..<4 {
+                let x = hx - 2.4 + Double(i) * 1.5
+                c.tri(x - 0.8, hy + ry - 1.0, x + 0.8, hy + ry - 1.0, x - 0.2, hy + ry + 1.8, L.earColor)
+            }
         case .pointy:
             c.tri(hx - 3.9, top + 1.9, hx - 0.6, top + 1.0, hx - 3.0 + lean, top - 2.6, farEar)
             c.tri(hx - 0.3, top + 1.0, hx + 3.0, top + 1.9, hx + 1.3 + lean, top - 2.9, L.earColor)
@@ -431,6 +523,22 @@ struct PetPainter {
             c.set(hx + rx + 3.4, hy + 0.6, shade(L.nose, 0.6))
         case .koala:
             c.ellipse(hx + rx - 0.4, hy + 0.9, 1.4, 1.9, L.nose)
+        case .lizard:
+            c.ellipse(hx + rx + 0.2, hy + 0.7, 2.4, 1.7, H)
+            c.ellipse(hx + 1.0, hy + 2.0, rx + 0.8, 0.8, L.belly, only: H)
+            c.set(hx + rx + 1.6, hy - 0.1, L.nose)
+            c.set(hx + rx + 0.8, hy + 1.6, shade(H, 0.6))
+        case .croc:
+            let x0 = Int(floor(hx + rx - 1)), y0 = Int(floor(hy - 0.3)), w = 6
+            c.rect(x0, y0, w, 2, H)
+            c.rect(x0, y0 + 2, w, 1, L.belly)
+            for i in stride(from: 1, to: w, by: 2) { c.set(x0 + i, y0 + 2, rgb(0xFFFBF0)) }
+            c.rect(x0 + w - 2, y0 - 1, 2, 1, H)
+            c.set(x0 + w - 1, y0 - 1, L.nose)
+        case .beak:
+            c.ellipse(hx + rx - 0.2, hy + 0.6, 1.6, 1.5, H)
+            c.set(hx + rx + 1.0, hy - 0.2, L.nose)
+            c.set(hx + rx + 0.4, hy + 1.4, shade(H, 0.6))
         case .small:
             if s == .mouse {
                 c.ellipse(hx + rx - 0.2, hy + 0.9, 1.6, 1.1, H)
@@ -461,7 +569,7 @@ struct PetPainter {
             c.set(hx + rx + 1.0, hy + 0.5, rgb(0x2A1F2D))
         }
 
-        if L.teeth { c.rect(Int(hx + rx - 0.8), Int(hy + 2.4), 2, 2, rgb(0xFFFBF0)) }
+        if L.teeth && L.muzzle != .croc { c.rect(Int(hx + rx - 0.8), Int(hy + 2.4), 2, 2, rgb(0xFFFBF0)) }
 
         let ex = Int(floor(hx + rx * 0.3)), ey = Int(floor(hy - 1.0))
 
@@ -658,6 +766,10 @@ struct PetPainter {
         } else if crouch {
             hx = bx + L.bodyRx + 1.8
             hy = by - 1.2
+        } else if lowHead {
+            hx = bx + L.bodyRx + L.headRx * 0.55
+            hy = by - (L.muzzle == .beak ? 0.2 : 1.0)
+            c.ellipse(bx + L.bodyRx - 0.8, by - 0.2, 2.2, min(2.4, L.bodyRy * 0.8), L.head)
         } else if L.neck > 0 {
             hx = bx + L.bodyRx + 1.2 + L.neck * 0.5
             hy = by - L.bodyRy - 0.6 - L.neck
@@ -736,7 +848,7 @@ struct PetPainter {
         let bx = 15.0, by = G - ry + 1.0
         let g = Int(G)
         switch L.tail {
-        case .stub, .puff, .curly: tail(bx - rx + 0.8, by - 0.5, angle: 180, curl: 0)
+        case .stub, .puff, .curly, .spiral: tail(bx - rx + 0.8, by - 0.5, angle: 180, curl: 0)
         default: break
         }
         c.ellipse(bx, by, rx, ry, L.body)
@@ -845,5 +957,82 @@ struct PetPainter {
         c.rect(Int(frontX), g - 1, 10, 2, L.leg)
         if let sock = L.sock { c.rect(Int(frontX) + 6, g - 1, 4, 2, sock) }
         head(25.5, G - 6.5)
+    }
+
+    // MARK: snakes
+
+    /// Legless body: slithers along the ground, coils up to sit or sleep.
+    func serpent() {
+        let r0 = L.bodyRy
+        let belly = L.belly
+        func blob(_ x: Double, _ y: Double, _ r: Double, _ i: Int) {
+            var col = L.body
+            if let ring = L.tailRing, i % 6 < 2 { col = ring }
+            c.disc(x, y, r, col)
+            c.disc(x, y + r * 0.55, r * 0.5, belly, only: col)
+        }
+        switch p.kind {
+        case .sit, .beg, .groom, .lie:
+            let asleep = p.kind == .lie
+            let cx = 14.0
+            let rings: [(Double, Double)] = asleep ? [(7.5, 0), (5.5, 1)] : [(7.5, 0), (6.0, 1), (4.5, 2)]
+            var topY = G
+            for (i, (rx, lvl)) in rings.enumerated() {
+                let cy = G - r0 - 0.4 - lvl * (r0 * 1.6) + (i == rings.count - 1 ? Double(p.bob) : 0)
+                c.ellipse(cx + lvl * 0.6, cy + 0.6, rx, r0 + 0.6, shade(L.body, 0.8))
+                c.ellipse(cx + lvl * 0.6, cy, rx, r0 + 0.4, L.body)
+                c.ellipse(cx + lvl * 0.6, cy + r0 * 0.6, rx - 1, 0.6, belly, only: L.body)
+                if let ring = L.tailRing {
+                    for dx in stride(from: -rx + 2, to: rx - 1, by: 3.0) {
+                        c.rect(Int(cx + lvl * 0.6 + dx), Int(cy - r0), 1, Int(r0 * 1.4) + 1, ring, only: L.body)
+                    }
+                }
+                topY = cy
+            }
+            if asleep {
+                head(cx + 8.0, G - L.headRy + 0.4)
+            } else {
+                let sway = p.kind == .beg ? Double(p.frame % 2) : 0
+                let nx = cx + 3.0, ny = topY - 0.5
+                let hx = cx + 6.0 + sway, hy = topY - 6.0
+                c.line(nx, ny, hx - 1.2, hy + 1.5, L.body, thick: r0 * 2)
+                c.line(nx + 0.8, ny, hx - 0.4, hy + 2.0, belly, thick: 1, only: L.body)
+                head(hx, hy)
+            }
+        case .dangle:
+            let k = [0.0, 1.0, 0.0, -1.0][p.frame % 4]
+            let n = 16
+            for i in (0..<n).reversed() {
+                let t = Double(i) / Double(n - 1)
+                let x = 16 + 1.6 * sin(t * 3 * .pi + k)
+                blob(x, 9 + t * 16, r0 * (0.4 + 0.6 * (1 - t)), i)
+            }
+            head(17, 6, earsBack: true)
+        default:
+            let lift: Double
+            switch p.kind {
+            case .leap: lift = 8
+            case .fall: lift = 6
+            default: lift = 0
+            }
+            let moving = p.frame < 8
+            let ph = moving ? Double(p.frame) / 8 * 2 * .pi : 0
+            let amp = p.kind == .crouch ? 0.6 : (moving ? 1.8 : 1.0)
+            let baseY = G - r0 + 0.5 - lift + Double(p.bob)
+            let x0 = 3.0, x1 = 26.0
+            let n = 26
+            var hx = x1, hy = baseY
+            for i in 0..<n {
+                let t = Double(i) / Double(n - 1)
+                let x = x0 + (x1 - x0) * t
+                let hump = max(0, sin(t * 2.4 * 2 * .pi - ph)) * amp * (0.4 + 0.6 * t)
+                let y = baseY - hump
+                let r = r0 * (0.35 + 0.65 * min(1, t * 2.2))
+                blob(x, y, r, n - i)
+                hx = x; hy = y
+            }
+            let eat = p.kind == .eat
+            head(hx + 2.4, eat ? G - L.headRy + 0.3 : hy - 1.6)
+        }
     }
 }

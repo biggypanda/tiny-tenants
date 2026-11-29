@@ -1,15 +1,15 @@
 import AppKit
 
-enum EarKind { case pointy, bigPointy, giant, round, tiny, long, floppy, mouse, elephant, none }
-enum TailKind { case thin, bushy, stub, puff, curly, tuft, flat, none }
-enum MuzzleKind { case small, long, round, pig, dog, horse, trunk, snout, hippo, bill, koala }
+enum EarKind { case pointy, bigPointy, giant, round, tiny, long, floppy, mouse, elephant, frill, hood, beard, none }
+enum TailKind { case thin, bushy, stub, puff, curly, tuft, flat, reptile, spiral, none }
+enum MuzzleKind { case small, long, round, pig, dog, horse, trunk, snout, hippo, bill, koala, lizard, croc, beak }
 enum Pattern { case none, panda, tabby, tiger, zebra, fox, raccoon, redPanda, sheep, dog, spots, patches,
-                   skunk, chipmunk, spines, bands, scales, badger, saddle, mask }
+                   skunk, chipmunk, spines, bands, scales, badger, saddle, mask, shell, ridge }
 enum HornKind { case short, curved, antlers, palm, ossicones, nose }
 enum ManeKind { case lion, neck }
 
 enum Category: String, CaseIterable {
-    case home = "Home", farm = "Farm", forest = "Forest", wild = "Wild", exotic = "Exotic"
+    case home = "Home", farm = "Farm", forest = "Forest", wild = "Wild", exotic = "Exotic", reptile = "Reptiles"
 }
 
 enum Species: String, CaseIterable, Codable {
@@ -26,6 +26,9 @@ enum Species: String, CaseIterable, Codable {
     case lion, leopard, cheetah, snowLeopard, panther, hyena, elephant, rhino, hippo, zebra, giraffe, meerkat, fennec
     // exotic
     case koala, kangaroo, quokka, wombat, platypus, capybara, tapir, okapi, anteater, armadillo, lemur, pangolin, sloth
+    // reptiles
+    case turtle, tortoise, gecko, leopardGecko, iguana, chameleon, beardedDragon, frilledLizard, komodo, gilaMonster,
+         crocodile, alligator, snake, python, cobra
 }
 
 /// Everything about a species except how it is drawn.
@@ -197,6 +200,37 @@ extension Species {
                                  lines: ["Walking artichoke.", "Scales are cool.", "Curl up!"])
         case .sloth: return I(title: "Sloth", emoji: "🦥", category: .exotic, favorite: .bamboo, voice: "Bottle", speed: 22,
                               lines: ["Hiiii...", "Slow... and... steady...", "Nap first."])
+
+        case .turtle: return I(title: "Turtle", emoji: "🐢", category: .reptile, favorite: .fish, voice: "Bottle", speed: 26,
+                               lines: ["Shell yeah!", "No rush.", "I brought my house."])
+        case .tortoise: return I(title: "Tortoise", emoji: "🐢", category: .reptile, favorite: .carrot, voice: "Basso", speed: 18,
+                                 lines: ["I am 150 years old.", "Slow wins.", "Snack o'clock."])
+        case .gecko: return I(title: "Gecko", emoji: "🦎", category: .reptile, favorite: .fish, voice: "Ping", speed: 88,
+                              lines: ["Sticky feet!", "I can walk on glass.", "Lick my eyeball? Fine."])
+        case .leopardGecko: return I(title: "Leopard Gecko", emoji: "🦎", category: .reptile, favorite: .fish, voice: "Ping", speed: 64,
+                                     lines: ["Always smiling.", "Spotty and proud.", "Bug please?"])
+        case .iguana: return I(title: "Iguana", emoji: "🦎", category: .reptile, favorite: .carrot, voice: "Pop", speed: 50,
+                               lines: ["Sunbathing.", "Salad only.", "Spiky but chill."])
+        case .chameleon: return I(title: "Chameleon", emoji: "🦎", category: .reptile, favorite: .fish, voice: "Glass", speed: 30,
+                                  lines: ["You can't see me.", "One eye on you.", "Color mood: happy."])
+        case .beardedDragon: return I(title: "Bearded Dragon", emoji: "🐉", category: .reptile, favorite: .carrot, voice: "Funk", speed: 54,
+                                      lines: ["Nice beard, right?", "*arm wave*", "Basking time."])
+        case .frilledLizard: return I(title: "Frilled Lizard", emoji: "🦎", category: .reptile, favorite: .fish, voice: "Funk", speed: 90,
+                                      lines: ["FRILL MODE!", "Boo!", "Run on two legs!"])
+        case .komodo: return I(title: "Komodo Dragon", emoji: "🐉", category: .reptile, favorite: .drumstick, voice: "Basso", speed: 52,
+                               lines: ["Biggest lizard here.", "Dragon. Real one.", "Hungry."])
+        case .gilaMonster: return I(title: "Gila Monster", emoji: "🦎", category: .reptile, favorite: .drumstick, voice: "Funk", speed: 36,
+                                    lines: ["Monster? Rude.", "Beady and cute.", "Desert vibes."])
+        case .crocodile: return I(title: "Crocodile", emoji: "🐊", category: .reptile, favorite: .fish, voice: "Basso", speed: 44,
+                                  lines: ["Smile!", "Snap snap.", "See you later!"])
+        case .alligator: return I(title: "Alligator", emoji: "🐊", category: .reptile, favorite: .fish, voice: "Basso", speed: 42,
+                                  lines: ["In a while!", "Swamp life.", "Chomp?"])
+        case .snake: return I(title: "Snake", emoji: "🐍", category: .reptile, favorite: .drumstick, voice: "Blow", speed: 58,
+                              lines: ["Sssup?", "Hisss.", "No legs, no problem."])
+        case .python: return I(title: "Python", emoji: "🐍", category: .reptile, favorite: .drumstick, voice: "Blow", speed: 40,
+                               lines: ["Hug time.", "import cuddles", "Sssqueeze."])
+        case .cobra: return I(title: "Cobra", emoji: "🐍", category: .reptile, favorite: .drumstick, voice: "Blow", speed: 52,
+                              lines: ["Hood up!", "Dance with me.", "Sss... hi."])
         }
     }
 }
@@ -213,6 +247,8 @@ struct Look {
     var mane: ManeKind?, maneColor: UInt32
     var hump = false, neck = 0.0, teeth = false
     var tinyTail = false, ringEvery = 3, chunky = false
+    /// Legless: drawn as a slithering chain instead of a quadruped.
+    var serpent = false
 }
 
 /// Perceived brightness 0...1.
@@ -230,7 +266,7 @@ extension Species {
                   earColor: UInt32? = nil, tailColor: UInt32? = nil, ring: UInt32? = nil, tip: UInt32? = nil, tailLen: Int = 8,
                   horns: HornKind? = nil, hornColor: UInt32 = rgb(0xEDE3C8), mane: ManeKind? = nil, maneColor: UInt32? = nil,
                   hump: Bool = false, neck: Double = 0, teeth: Bool = false,
-                  tinyTail: Bool = false, ringEvery: Int = 3, chunky: Bool = false) -> Look {
+                  tinyTail: Bool = false, ringEvery: Int = 3, chunky: Bool = false, serpent: Bool = false) -> Look {
             let lg = leg ?? body
             return Look(body: body, belly: belly, dark: dark, nose: nose, inner: inner ?? belly, eye: eye,
                         head: head ?? body, leg: lg, legFar: shade(lg, lg == dark ? 0.75 : 0.82),
@@ -240,7 +276,7 @@ extension Species {
                         earColor: earColor ?? (head ?? body), tailColor: tailColor ?? body,
                         tailRing: ring, tailTip: tip, tailLen: tailLen,
                         horns: horns, hornColor: hornColor, mane: mane, maneColor: maneColor ?? dark,
-                        hump: hump, neck: neck, teeth: teeth, tinyTail: tinyTail, ringEvery: ringEvery, chunky: chunky)
+                        hump: hump, neck: neck, teeth: teeth, tinyTail: tinyTail, ringEvery: ringEvery, chunky: chunky, serpent: serpent)
         }
         let ink = rgb(0x2A1F2D)
         switch self {
@@ -532,6 +568,70 @@ extension Species {
             return make(body: rgb(0xA89070), belly: rgb(0xD8C4A6), dark: rgb(0x4A3A2C), nose: rgb(0x3A2C22), inner: rgb(0xD8C4A6),
                         head: rgb(0xE6D6BC), rx: 7.6, ry: 4.6, legLen: 3, hrx: 4.2, hry: 3.8, ears: .none, tail: .none,
                         muzzle: .round, pattern: .mask)
+
+        // MARK: reptiles
+        case .turtle:
+            let skin = rgb(0x8CC46A)
+            return make(body: rgb(0x4E8A4A), belly: rgb(0xE9D98A), dark: rgb(0x2F5E34), nose: ink, inner: skin,
+                        head: skin, leg: skin, rx: 7.4, ry: 4.8, legLen: 2, hrx: 3.2, hry: 2.8, ears: .none,
+                        tail: .reptile, muzzle: .beak, pattern: .shell, tailColor: skin, tailLen: 3)
+        case .tortoise:
+            let skin = rgb(0xB8A27E)
+            return make(body: rgb(0xA0703E), belly: rgb(0xE6C98E), dark: rgb(0x5E3E22), nose: ink, inner: skin,
+                        head: skin, leg: skin, rx: 8, ry: 5.6, legLen: 3, hrx: 3.2, hry: 2.8, ears: .none,
+                        tail: .reptile, muzzle: .beak, pattern: .shell, tailColor: skin, tailLen: 3, chunky: true)
+        case .gecko:
+            return make(body: rgb(0x7ED67A), belly: rgb(0xD8F2B8), dark: rgb(0x3E9A52), nose: rgb(0x3E9A52), inner: rgb(0xD8F2B8),
+                        eye: rgb(0xE8A52A), rx: 6, ry: 2.6, legLen: 2, hrx: 3.4, hry: 2.6, ears: .none, tail: .reptile,
+                        muzzle: .lizard, pattern: .spots, tailLen: 10)
+        case .leopardGecko:
+            return make(body: rgb(0xF2CF5A), belly: rgb(0xFFF4D2), dark: rgb(0x4A3A2E), nose: rgb(0x4A3A2E), inner: rgb(0xFFF4D2),
+                        rx: 6.2, ry: 2.8, legLen: 2, hrx: 3.6, hry: 2.8, ears: .none, tail: .reptile, muzzle: .lizard,
+                        pattern: .spots, ring: rgb(0xE8E2D6), tailLen: 8, ringEvery: 2)
+        case .iguana:
+            return make(body: rgb(0x6CB85A), belly: rgb(0xBFE29A), dark: rgb(0x3E7A3A), nose: rgb(0x3E7A3A), inner: rgb(0xBFE29A),
+                        eye: rgb(0xD98A2A), rx: 7.2, ry: 3.2, legLen: 3, hrx: 3.6, hry: 3, ears: .none, tail: .reptile,
+                        muzzle: .lizard, pattern: .ridge, ring: rgb(0x4E9246), tailLen: 11)
+        case .chameleon:
+            return make(body: rgb(0x5ED0B0), belly: rgb(0xF2E86A), dark: rgb(0x2E9A86), nose: rgb(0x2E9A86), inner: rgb(0xF2E86A),
+                        eye: rgb(0xF29A4A), rx: 6.6, ry: 3.2, legLen: 3, hrx: 3.4, hry: 3.0, ears: .none, tail: .spiral,
+                        muzzle: .lizard, pattern: .ridge, tailColor: rgb(0x3A9E86))
+        case .beardedDragon:
+            return make(body: rgb(0xD8A866), belly: rgb(0xF2DDB4), dark: rgb(0x9A6A36), nose: rgb(0x7A5228), inner: rgb(0xF2DDB4),
+                        rx: 7, ry: 3.4, legLen: 2, hrx: 3.8, hry: 3.2, ears: .beard, tail: .reptile, muzzle: .lizard,
+                        pattern: .ridge, earColor: rgb(0xB8844A), tailLen: 9)
+        case .frilledLizard:
+            return make(body: rgb(0xA8875E), belly: rgb(0xE6D2B0), dark: rgb(0x6A4E32), nose: rgb(0x6A4E32), inner: rgb(0xF29A4A),
+                        rx: 6.2, ry: 3, legLen: 4, hrx: 3.4, hry: 2.8, ears: .frill, tail: .reptile, muzzle: .lizard,
+                        earColor: rgb(0xE8743A), tailLen: 10)
+        case .komodo:
+            return make(body: rgb(0x8A8270), belly: rgb(0xB0A890), dark: rgb(0x5E5848), nose: rgb(0x4E4838), inner: rgb(0xB0A890),
+                        eye: rgb(0xD9A43A), rx: 8.4, ry: 3.6, legLen: 3, hrx: 3.8, hry: 3, ears: .none, tail: .reptile,
+                        muzzle: .lizard, pattern: .scales, tailLen: 10)
+        case .gilaMonster:
+            return make(body: rgb(0xF29A5A), belly: rgb(0xF7C8A0), dark: rgb(0x2E2A34), nose: rgb(0x2E2A34), inner: rgb(0xF7C8A0),
+                        head: rgb(0x2E2A34), rx: 7, ry: 3.2, legLen: 2, hrx: 3.6, hry: 2.9, ears: .none, tail: .reptile,
+                        muzzle: .lizard, pattern: .bands, ring: rgb(0x2E2A34), tailLen: 7, ringEvery: 2, chunky: true)
+        case .crocodile:
+            return make(body: rgb(0x5E8A4A), belly: rgb(0xD2D69A), dark: rgb(0x3A5E30), nose: rgb(0x2E4A26), inner: rgb(0xD2D69A),
+                        eye: rgb(0xE8C23A), rx: 8.4, ry: 3.4, legLen: 2, hrx: 3.4, hry: 2.8, ears: .none, tail: .reptile,
+                        muzzle: .croc, pattern: .ridge, ring: rgb(0x4A7440), tailLen: 10, teeth: true)
+        case .alligator:
+            return make(body: rgb(0x4A5A42), belly: rgb(0xC8C49A), dark: rgb(0x2E3A2A), nose: rgb(0x2A3226), inner: rgb(0xC8C49A),
+                        eye: rgb(0xC9D63A), rx: 8.4, ry: 3.6, legLen: 2, hrx: 3.6, hry: 2.9, ears: .none, tail: .reptile,
+                        muzzle: .croc, pattern: .ridge, tailLen: 10)
+        case .snake:
+            return make(body: rgb(0x7CCB5E), belly: rgb(0xE8F0A0), dark: rgb(0x4E9A40), nose: rgb(0x4E9A40), inner: rgb(0xE8F0A0),
+                        eye: rgb(0xE8C23A), rx: 9, ry: 1.8, legLen: 0, hrx: 3.2, hry: 2.6, ears: .none, tail: .none,
+                        muzzle: .lizard, ring: rgb(0x5EAE48), serpent: true)
+        case .python:
+            return make(body: rgb(0xD8B878), belly: rgb(0xF2E6C2), dark: rgb(0x6A4A2A), nose: rgb(0x6A4A2A), inner: rgb(0xF2E6C2),
+                        rx: 9, ry: 2.2, legLen: 0, hrx: 3.4, hry: 2.8, ears: .none, tail: .none,
+                        muzzle: .lizard, ring: rgb(0x8A6238), serpent: true)
+        case .cobra:
+            return make(body: rgb(0x8A7A5A), belly: rgb(0xE6D6A6), dark: rgb(0x4A3E2A), nose: rgb(0x4A3E2A), inner: rgb(0x4A3E2A),
+                        eye: rgb(0xD9A43A), rx: 9, ry: 1.9, legLen: 0, hrx: 3, hry: 2.6, ears: .hood, tail: .none,
+                        muzzle: .lizard, earColor: rgb(0xB8A274), ring: rgb(0x6A5C40), serpent: true)
         }
     }
 }

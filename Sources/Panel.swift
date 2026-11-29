@@ -269,7 +269,7 @@ struct PanelView: View {
     private var header: some View {
         RetroWindow(title: "tiny_tenants.exe", color: Retro.yellow) {
             HStack(spacing: 14) {
-                PixelImage(image: spriteImage(cfg.roster.first(where: { $0.enabled })?.species ?? .panda, .sit, eyes: .happy), height: 54)
+                PixelImage(image: spriteImage(cfg.roster.first(where: { $0.enabled })?.species ?? .panda, .stand, eyes: .happy), height: 54)
                 VStack(alignment: .leading, spacing: 4) {
                     Text("HEY, CUTE!").font(.system(size: 22, weight: .heavy, design: .monospaced)).foregroundStyle(Retro.ink)
                     Text("\(cfg.roster.filter { $0.enabled }.count) tiny tenants live on your screen")
